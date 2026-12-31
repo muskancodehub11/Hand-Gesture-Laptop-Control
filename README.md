@@ -1,84 +1,80 @@
 # Hand Gesture Laptop Control
 
-Control your laptop with hand gestures using only a webcam — no extra hardware required.
+Control your laptop cursor, click, and scroll using only a standard webcam — no extra hardware or model training required.
 
-This project uses **MediaPipe Hands** to detect 21 hand landmarks in real time, classifies the
-shape of the hand into a gesture, and maps that gesture to a mouse action (move, click, scroll)
-through **PyAutoGUI**. It is built as a set of four progressive stages, so each stage adds one
-capability on top of the previous one.
-
----
-
-## Overview
-
-The pipeline runs in four steps on every webcam frame:
-
-1. **Detect the hand** — MediaPipe returns 21 landmark points (`hand_tracker.py`).
-2. **Read the fingers** — each of the five fingers is marked open or closed (`finger_detector.py`).
-3. **Recognise the gesture** — the finger pattern and geometric distances identify the gesture (`gesture_recognizer.py`).
-4. **Act** — the gesture is translated into a mouse movement, click or scroll (`mouse_controller.py`).
-
-All distance checks are normalised by the palm width, so recognition keeps working whether your
-hand is close to the camera or far from it.
+Uses **MediaPipe Hands** to track 21 real-time hand landmarks, applies palm-width-normalized geometric rules to classify gestures, and translates stable gestures into mouse actions via **PyAutoGUI**. Built across progressive stages so each layer can be tested independently.
 
 ---
 
 ## Features
 
-- Real-time hand tracking with a single webcam (no depth camera or gloves).
-- Finger open/closed detection for thumb, index, middle, ring and little finger.
-- Rule-based gesture recognition — no model training required.
-- Scale-invariant recognition (works at different distances from the camera).
-- Virtual mouse control: cursor movement, left click and scrolling.
-- Gesture stabilisation: a gesture must be held for a few frames before it triggers, which
-  removes accidental actions.
-- Cursor smoothing to reduce hand shake.
-- Safety controls: the mouse starts **off**, `M` toggles it, and PyAutoGUI's fail-safe lets you
-  abort by moving the pointer to a screen corner.
+- Single-webcam, real-time 21-landmark hand tracking via MediaPipe Hands
+- Scale-invariant finger open/closed detection normalized by palm width
+- Rule-based gesture classification (no dataset or training required)
+- Virtual mouse actions: cursor movement, left click (pinch), and vertical scrolling
+- Gesture stabilization (requires holding a gesture across frames) and cursor smoothing to suppress jitter
+- Built-in safety: mouse control starts **OFF**, `M` toggles it on/off, and PyAutoGUI's corner fail-safe aborts immediately
 
 ---
 
 ## Gesture Reference
 
-| Gesture | Fingers | Mouse action |
-|---|---|---|
-| One Finger | Index only | Move the cursor |
-| Pinch | Thumb and index tips touching | Left click |
-| Two Fingers / Peace Sign | Index and middle | Scroll up / down |
-| Fist | All closed | Pause (no action) |
-| Open Palm | All open | Pause (no action) |
-| Thumbs Up | Thumb only | Pause (no action) |
-| Rock | Index and little | Pause (no action) |
-
-Any gesture that is not mapped to an action leaves the mouse idle, so the cursor never moves by
-accident.
+| Gesture | Hand Pose | Mouse Action |
+| --- | --- | --- |
+| **One Finger** | Index finger open only | Move cursor |
+| **Pinch** | Thumb and index tips touching | Left click |
+| **Two Fingers / Peace** | Index and middle fingers open | Scroll up / down |
+| **Fist** | All fingers closed | Pause (idle) |
+| **Open Palm** | All fingers open | Pause (idle) |
+| **Thumbs Up** | Thumb open only | Pause (idle) |
+| **Rock** | Index and little fingers open | Pause (idle) |
 
 ---
 
 ## Technologies
 
-- **Python 3.12**
-- **OpenCV** (`opencv-contrib-python`) — webcam capture and on-screen overlay
-- **MediaPipe** — hand landmark detection
-- **PyAutoGUI** — mouse and keyboard control
-- **NumPy** — numerical support for the above libraries
+- **Python 3.12** (tested environment)
+- **MediaPipe** (`0.10.21`) — 21-point hand landmark detection
+- **OpenCV** (`opencv-contrib-python==4.11.0.86`) — webcam capture and visual overlay
+- **PyAutoGUI** (`0.9.54`) — cross-platform mouse control
+- **NumPy** (`1.26.4`) — numerical computation
 
 ---
 
-## Project Structure
+## Architecture
 
+```text
+Webcam Frame (cv2.VideoCapture, mirrored)
+   │
+   ▼
+hand_tracker.py       ──► MediaPipe Hands (21 pixel-space landmarks)
+   │
+   ▼
+finger_detector.py    ──► Open/closed state for all 5 fingers (palm-normalized)
+   │
+   ▼
+gesture_recognizer.py ──► Gesture label + geometric pinch/distance checks
+   │
+   ▼
+mouse_controller.py   ──► Margin mapping, smoothing, stability check, PyAutoGUI action
 ```
-hand-gesture-laptop-control/
-├── main.py                  # Stage 2 – track the hand and show finger open/closed states
-├── main2.py                 # Stage 3 – track the hand and display the recognised gesture
-├── main3.py                 # Stage 4 – full virtual mouse (recommended entry point)
-├── hand_tracker.py          # MediaPipe wrapper: returns the 21 hand landmark points
-├── finger_detector.py       # Decides whether each finger is open or closed
-├── gesture_recognizer.py    # Maps landmark points + finger states to a gesture name
-├── gesture_recognization.py # Earlier copy of the gesture recogniser (kept for reference)
-├── mouse_controller.py      # Turns gestures into cursor movement, clicks and scrolling
-├── check_env.py             # Placeholder environment check script (empty)
-├── requirements.txt
+
+---
+
+## Folder Structure
+
+```text
+Hand-Gesture-Laptop-Control/
+├── main.py                   # Stage 2 – hand tracking & finger open/closed display
+├── main2.py                  # Stage 3 – hand tracking & gesture label recognition
+├── main3.py                  # Stage 4 – full virtual mouse control (recommended)
+├── hand_tracker.py           # MediaPipe Hands wrapper (21 landmark points)
+├── finger_detector.py        # Determines open/closed state for each finger
+├── gesture_recognizer.py     # Active gesture classifier module
+├── gesture_recognization.py  # Earlier gesture classifier draft (kept for reference)
+├── mouse_controller.py       # Cursor mapping, smoothing, click/scroll actions
+├── check_env.py              # Empty placeholder file (0 KB)
+├── requirements.txt          # Pinned runtime dependencies
 └── .gitignore
 ```
 
@@ -86,93 +82,83 @@ hand-gesture-laptop-control/
 
 ## Installation
 
-### Prerequisites
-
-- Python 3.12
-- A working webcam
-- Windows, macOS or Linux (PyAutoGUI and MediaPipe are cross-platform)
-
-### Steps
-
 ```bash
-# 1. Clone the repository
-git clone https://github.com/muskancodehub11/hand-gesture-laptop-control.git
-cd hand-gesture-laptop-control
+git clone https://github.com/muskancodehub11/Hand-Gesture-Laptop-Control.git
+cd Hand-Gesture-Laptop-Control
 
-# 2. Create and activate a virtual environment
 python -m venv .venv
-# Windows
-.venv\Scripts\activate
-# macOS / Linux
+# Windows (PowerShell):
+.venv\Scripts\Activate.ps1
+# macOS / Linux:
 source .venv/bin/activate
 
-# 3. Install the dependencies
 pip install -r requirements.txt
 ```
 
+> On Linux, PyAutoGUI may also require system packages such as `python3-tk` and `scrot`.
+
 ---
 
-## Execution
-
-Run the stage you need from the project directory:
+## Execution Commands
 
 ```bash
-# Stage 2 – verify the hand and finger detection
+# Stage 2 – verify hand landmark and finger state detection
 python main.py
 
-# Stage 3 – verify the gesture recognition
+# Stage 3 – verify gesture recognition overlay
 python main2.py
 
-# Stage 4 – the full virtual mouse (recommended)
+# Stage 4 – launch full virtual mouse control (recommended)
 python main3.py
 ```
 
-### Controls
+### Runtime Controls
 
 | Key | Action |
-|---|---|
-| `M` | Turn the virtual mouse on / off (starts off for safety) |
+| --- | --- |
+| `M` | Toggle virtual mouse **ON / OFF** (starts **OFF** for safety) |
 | `Q` or `Esc` | Quit |
-| Window close button | Quit |
-
-To reach the whole screen, move your index finger inside the magenta box drawn on the video
-window. Move the pointer to a screen corner at any time for an emergency stop.
+| Screen corner | PyAutoGUI emergency fail-safe abort |
 
 ---
 
-## How It Works
+## Workflow
 
-- **Hand tracking** — MediaPipe's `Hands` solution returns 21 normalised landmarks per frame,
-  which are converted to pixel coordinates (`hand_tracker.py`).
-- **Finger states** — a non-thumb finger is "open" when its fingertip is farther from the wrist
-  than its middle joint; the thumb is "open" when its tip is far enough from the index base
-  relative to the palm width (`finger_detector.py`).
-- **Gesture recognition** — the finger states are matched against a table of gesture patterns,
-  with extra geometric checks for pinch and peace sign (`gesture_recognizer.py`).
-- **Mouse control** — the index fingertip is mapped onto the screen with a margin, smoothed over
-  successive frames, and the gesture triggers the matching PyAutoGUI action (`mouse_controller.py`).
+1. Flip webcam frame horizontally for intuitive mirror movement.
+2. Detect 21 hand landmarks using `HandTracker`.
+3. Evaluate each finger's open/closed state relative to wrist and palm-width scale.
+4. Classify the current frame's gesture with pinch distance thresholds.
+5. If mouse mode is enabled (`M`), require gesture stability and map index tip inside the magenta active box onto full screen coordinates with smoothing.
 
 ---
 
-## Troubleshooting
+## Actual Results
 
-| Problem | Solution |
-|---|---|
-| `Could not open the webcam` | Close other apps using the camera and make sure it is not disabled. |
-| Gestures feel slow or jumpy | Adjust `SMOOTHING`, `STABLE_FRAMES` and `CLICK_COOLDOWN` in `mouse_controller.py`. |
-| Cursor does not reach the screen edges | Reduce `MARGIN` in `mouse_controller.py`. |
-| Pinch triggers too easily / not at all | Tune `PINCH_LIMIT` in `gesture_recognizer.py`. |
-| On Linux, PyAutoGUI errors | Install the system packages PyAutoGUI needs (`python3-tk`, `scrot`). |
+This project uses deterministic, rule-based geometric classification rather than a trained supervised model, so no accuracy or F1 benchmark dataset is included. No FPS or latency benchmarks are committed to the repository.
+
+- All four pipeline modules and three runnable stage entry points (`main.py`, `main2.py`, `main3.py`) are verified syntactically.
+- Real-time execution requires a physical webcam and desktop display environment.
 
 ---
 
-## License
+## Limitations
 
-Released under the MIT License. © 2026 Km Muskan Pal.
+- Single-hand tracking focused; no multi-hand gesture combinations.
+- Sensitivity depends on lighting conditions, background clutter, and webcam frame rate.
+- Thresholds (`SMOOTHING`, `STABLE_FRAMES`, `CLICK_COOLDOWN`, `MARGIN`, `PINCH_LIMIT`) are hard-coded constants and may need tuning per user/monitor.
+- `gesture_recognization.py` is an earlier legacy copy kept for reference, and `check_env.py` is currently empty.
+
+---
+
+## Future Improvements
+
+- Add drag-and-drop, right-click, and media/volume control gestures.
+- Move tuning constants into a JSON/YAML config file or simple calibration UI.
+- Add unit tests for `finger_detector.py` and `gesture_recognizer.py` using synthetic landmark coordinates.
+- Implement a real environment check inside `check_env.py` (verifying camera index, MediaPipe, and PyAutoGUI imports).
 
 ---
 
 ## Author
 
-**Km Muskan Pal**
-GitHub: [@muskancodehub11](https://github.com/muskancodehub11)
+**Muskan Pal** — [@muskancodehub11](https://github.com/muskancodehub11)
